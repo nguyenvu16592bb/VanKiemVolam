@@ -1160,7 +1160,7 @@ CB.init({ toast,
     if(P.gold<cost){ toast("Không đủ "+cost+" vàng để nâng cấp!"); return; }
     P.gold-=cost; CB.equip[kind]++; applyEquip(); saveNow(); refreshHud();
     toast("🎒 Nâng cấp trang bị thành công!"); beep(990,.2,"triangle",.06,330); },
-}, save);
+}, save,{hideButtons:true});
 applyEquip();
 $("sk-atk").onclick=doAttack;""", marker="__COMBAT_MODULE__")
     g = rep(g, 'dmgText(m.x,2.6*m.scale,m.z,(crit?"💥":"")+"-"+dmg,crit?"crit":"");',
@@ -1449,41 +1449,101 @@ function normalTex(w,h,draw,strength=2.4){const c=document.createElement("canvas
     return g
 
 def patch_color_zone(g):
-    if "__COLOR_SHADER_ZONE__" in g:
+    if "__GROUND_V2__" in g:
         return g
-    g = rep(g, "const hexColor=h=>new Color(((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255,1);",
-    """/*__COLOR_SHADER_ZONE__*/const hexColor=h=>{let r=((h>>16)&255)/255,gg=((h>>8)&255)/255,b=(h&255)/255;
+    # màu đậm (chỉ áp khi chưa có)
+    if "__COLOR_SHADER_ZONE__" not in g:
+        g = rep(g, "const hexColor=h=>new Color(((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255,1);",
+        """/*__COLOR_SHADER_ZONE__*/const hexColor=h=>{let r=((h>>16)&255)/255,gg=((h>>8)&255)/255,b=(h&255)/255;
  const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),l=(mx+mn)/2;
  const f=v=>Math.max(0,Math.min(1.15,(l+(v-l)*1.5-0.5)*1.13+0.5));
  return new Color(f(r),f(gg),f(b),1);};""")
-    # normal map từ độ sáng nền đất + anisotropy; texMat gắn normal
-    g = rep(g, """  const finish=()=>{ const t=new Texture2D(engine,1024,1024,TextureFormat.R8G8B8A8,true,true);
-    t.setImageSource(c); t.generateMipmaps(); res(t); };""",
-    """  const finish=()=>{ const t=new Texture2D(engine,1024,1024,TextureFormat.R8G8B8A8,true,true);
-    t.setImageSource(c); t.generateMipmaps(); t.anisoLevel=8;
-    try{ const src=g.getImageData(0,0,1024,1024).data;
+        g = rep(g, "scene.ambientLight.diffuseSolidColor=new Color(0.75,0.78,0.82,1);",
+                "scene.ambientLight.diffuseSolidColor=new Color(0.58,0.66,0.84,1);")
+        g = rep(g, "scene.ambientLight.diffuseIntensity=1.15; scene.ambientLight.specularIntensity=0.5;",
+                "scene.ambientLight.diffuseIntensity=0.82; scene.ambientLight.specularIntensity=0.55;")
+        g = rep(g, "dl.intensity=1.5;", "dl.intensity=1.85; dl.color=new Color(1.22,1.04,0.84,1);")
+    # import thêm Vector4/TextureWrapMode/FogMode cho nền đất
+    g = rep(g, "BackgroundMode, Texture2D, TextureFormat }",
+               "BackgroundMode, Texture2D, TextureFormat, Vector4, TextureWrapMode, FogMode }",
+               marker="Vector4, TextureWrapMode, FogMode")
+    # ===== NỀN ĐẤT V2: texture 2048 tileable, lặp 10x10, normal mượt nhẹ,
+    # anisotropy 16, canyon đúng tỉ lệ + mờ mép, đất ngoài + fog phủ chân trời =====
+    ground_js = """/*__GROUND_V2__*/
+function groundTexture(){ return new Promise(res=>{
+  const S=2048, c=document.createElement("canvas"); c.width=c.height=S;
+  const g=c.getContext("2d");
+  const finish=tile=>{ const t=new Texture2D(engine,S,S,TextureFormat.R8G8B8A8,true,true);
+    t.setImageSource(c); t.generateMipmaps(); t.anisoLevel=16;
+    t.wrapModeU=TextureWrapMode.Repeat; t.wrapModeV=TextureWrapMode.Repeat; t.__tile=tile;
+    try{ const hs=256, hc=document.createElement("canvas"); hc.width=hc.height=hs;
+      const hg=hc.getContext("2d"); hg.drawImage(c,0,0,hs,hs);
+      hg.filter="blur(2px)"; hg.drawImage(hc,0,0); hg.filter="none";
+      const src=hg.getImageData(0,0,hs,hs).data;
       const nc=document.createElement("canvas"); nc.width=nc.height=512;
       const ng=nc.getContext("2d"), out=ng.createImageData(512,512);
-      const H=(x,y)=>{ x=(x+512)%512; y=(y+512)%512;
-        const i=((y*2)*1024+x*2)*4; return (src[i]*0.4+src[i+1]*0.45+src[i+2]*0.15)/255; };
-      for(let y=0;y<512;y++)for(let x=0;x<512;x++){
-        const dx=(H(x-1,y)-H(x+1,y))*2.6, dy=(H(x,y-1)-H(x,y+1))*2.6;
+      const H=(x,y)=>{ x=((x%hs)+hs)%hs; y=((y%hs)+hs)%hs;
+        const i=(y*hs+x)*4; return (src[i]*0.4+src[i+1]*0.45+src[i+2]*0.15)/255; };
+      for(let y=0;y<512;y++)for(let x=0;x<512;x++){ const hx=x/2, hy=y/2;
+        const dx=(H(hx-1,hy)-H(hx+1,hy))*1.05, dy=(H(hx,hy-1)-H(hx,hy+1))*1.05;
         const inv=1/Math.hypot(dx,dy,1), i=(y*512+x)*4;
         out.data[i]=(dx*inv*0.5+0.5)*255; out.data[i+1]=(dy*inv*0.5+0.5)*255;
         out.data[i+2]=(inv*0.5+0.5)*255; out.data[i+3]=255; }
       ng.putImageData(out,0,0);
       const nt=new Texture2D(engine,512,512,TextureFormat.R8G8B8A8,true,false);
-      nt.setImageSource(nc); nt.generateMipmaps(); nt.anisoLevel=8; t.__n=nt;
+      nt.setImageSource(nc); nt.generateMipmaps(); nt.anisoLevel=16;
+      nt.wrapModeU=TextureWrapMode.Repeat; nt.wrapModeV=TextureWrapMode.Repeat; t.__n=nt;
     }catch(e){}
-    res(t); };""")
-    g = rep(g, "function texMat(tex){ const m=new PBRMaterial(engine); m.baseTexture=tex; m.roughness=0.95; return m; }",
-    """function texMat(tex){ const m=new PBRMaterial(engine); m.baseTexture=tex; m.roughness=0.95;
-  if(tex.__n){ m.normalTexture=tex.__n; m.normalTextureIntensity=1.5; } return m; }""")
-    g = rep(g, "scene.ambientLight.diffuseSolidColor=new Color(0.75,0.78,0.82,1);",
-            "scene.ambientLight.diffuseSolidColor=new Color(0.58,0.66,0.84,1);")
-    g = rep(g, "scene.ambientLight.diffuseIntensity=1.15; scene.ambientLight.specularIntensity=0.5;",
-            "scene.ambientLight.diffuseIntensity=0.82; scene.ambientLight.specularIntensity=0.55;")
-    g = rep(g, "dl.intensity=1.5;", "dl.intensity=1.85; dl.color=new Color(1.22,1.04,0.84,1);")
+    res(t); };
+  const blob=(x,y,rx,ry,col,a)=>{ g.fillStyle=col; g.globalAlpha=a;
+    for(const ox of [-S,0,S])for(const oy of [-S,0,S]){
+      g.beginPath(); g.ellipse(x+ox,y+oy,rx,ry,rnd()*3,0,7); g.fill(); } };
+  function procedural(){ const cols=Z.ground;
+    g.globalAlpha=1; g.fillStyle=cols[0]; g.fillRect(0,0,S,S);
+    for(let i=0;i<420;i++) blob(rnd()*S,rnd()*S,90+rnd()*280,50+rnd()*160,cols[i%3],0.10+rnd()*0.14);
+    for(let i=0;i<2600;i++) blob(rnd()*S,rnd()*S,14+rnd()*64,8+rnd()*36,cols[(i+1)%3],0.14+rnd()*0.22);
+    for(let i=0;i<180;i++) blob(rnd()*S,rnd()*S,30+rnd()*100,6+rnd()*15,cols[2],0.10);
+    for(let i=0;i<9000;i++){ const x=rnd()*S,y=rnd()*S,r=1.5+rnd()*4.5;
+      g.fillStyle=cols[i%3]; g.globalAlpha=0.25+rnd()*0.4;
+      for(const ox of [-S,0,S])for(const oy of [-S,0,S]){
+        g.beginPath(); g.arc(x+ox,y+oy,r,0,7); g.fill(); } }
+    g.globalAlpha=1; }
+  if(Z.theme==="canyon"&&window.__CANYON_IMG){ const img=new Image();
+    img.onload=()=>{ g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high";
+      g.fillStyle=Z.ground[0]; g.fillRect(0,0,S,S);
+      const dw=S, dh=S*img.height/img.width;
+      g.drawImage(img,0,(S-dh)/2,dw,dh);
+      for(let i=0;i<7000;i++){ g.fillStyle=Z.ground[i%3];
+        g.globalAlpha=0.05+rnd()*0.08;
+        g.beginPath(); g.arc(rnd()*S,rnd()*S,1.5+rnd()*4,0,7); g.fill(); }
+      g.globalAlpha=1;
+      const fade=(x0,y0,x1,y1)=>{ const gr=g.createLinearGradient(x0,y0,x1,y1);
+        gr.addColorStop(0,Z.ground[0]); gr.addColorStop(1,"rgba(0,0,0,0)");
+        g.fillStyle=gr; g.fillRect(0,0,S,S); };
+      fade(0,0,S*0.14,0); fade(S,0,S*0.86,0);
+      fade(0,(S-dh)/2,0,(S-dh)/2+dh*0.16); fade(0,(S+dh)/2,0,(S+dh)/2-dh*0.16);
+      finish(1); };
+    img.onerror=()=>{ procedural(); finish(10); };
+    img.src=window.__CANYON_IMG; }
+  else { procedural(); finish(10); }
+});}
+function texMat(tex){ const m=new PBRMaterial(engine); m.baseTexture=tex;
+  m.roughness=0.96; m.metallic=0;
+  const tile=tex.__tile||1; m.tilingOffset=new Vector4(tile,tile,0,0);
+  if(tex.__n){ m.normalTexture=tex.__n; m.normalTextureIntensity=0.65; }
+  return m; }
+"""
+    g2, n = re.subn(r"function groundTexture\(\)\{.*?\nfunction prop\(x,z\)",
+                    ground_js + "\nfunction prop(x,z)", g, count=1, flags=re.S)
+    assert n == 1, "groundTexture block not found"
+    g = g2
+    # mặt đất: lớp ngoài 640m màu chủ đề + lớp chi tiết, fog phủ chân trời
+    g = rep(g, "mesh(root,PrimitiveMesh.createPlane(engine,200,200),texMat(await groundTexture()),0,0,0);",
+    """scene.fogMode=FogMode.Linear; scene.fogColor=bg; scene.fogStart=95; scene.fogEnd=330;
+  mesh(root,PrimitiveMesh.createPlane(engine,640,640),mat(parseInt(Z.ground[1].slice(1),16)),0,-0.08,0);
+  const __gtex=await groundTexture();
+  mesh(root,PrimitiveMesh.createPlane(engine,Z.theme==="canyon"?140:200,Z.theme==="canyon"?140:200),texMat(__gtex),0,0,0);""",
+    marker="__gtex")
     return g
 
 
