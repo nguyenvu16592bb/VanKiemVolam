@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tạo Nhân Vật Mới — 12 Phái Ngũ Hành · Phố Trường An</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(1000px 600px at 50% -10%,#3a2a5a,#141c2a 55%,#0b121c);
+ font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:#fff;padding:16px 14px 36px}
+header{max-width:1080px;margin:0 auto 14px;text-align:center}
+h1{font-size:clamp(24px,5vw,38px);color:#ffe9b0;text-shadow:0 2px 8px #000}
+.sub{color:#cfe0ee;font-weight:700;margin-top:4px}
+main{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:320px 1fr;gap:14px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+.panel{background:rgba(16,22,34,.88);border:2.5px solid #d8b45a;border-radius:16px;padding:16px;
+ box-shadow:0 6px 18px rgba(0,0,0,.55)}
+#preview{text-align:center}
+#stage{height:300px;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;
+ background:radial-gradient(220px 90px at 50% 88%,rgba(255,215,106,.35),transparent 70%),
+ linear-gradient(180deg,#2a3a55,#16202f);overflow:hidden}
+#charName{font-size:22px;font-weight:900;color:#ffe27a;margin-top:10px;text-shadow:0 2px 4px #000}
+#charFaction{font-weight:800;color:#cfe0ee;margin-top:2px}
+#charStats{text-align:left;line-height:1.75;font-size:14.5px;margin-top:10px}
+#charStats b{color:#ffd76a}
+label{display:block;font-weight:900;color:#ffe9b0;margin:12px 0 6px}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:2px solid #d8b45a;
+ background:#0e1622;color:#fff;font-size:17px;font-weight:800}
+.gender{display:flex;gap:9px}
+.gender button{flex:1;padding:11px;border-radius:10px;border:2px solid #5a6a80;background:#1a2636;
+ color:#fff;font-weight:900;font-size:16px;cursor:pointer}
+.gender button.on{border-color:#ffd76a;background:linear-gradient(#ffe27a,#c8860a);color:#4a2c00}
+#filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#filters button{padding:9px 15px;border-radius:999px;border:2px solid #5a6a80;background:#1a2636;
+ color:#fff;font-weight:900;cursor:pointer}
+#filters button.on{border-color:#ffd76a;background:linear-gradient(#ffe27a,#c8860a);color:#4a2c00}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11px}
+.card{border:2.5px solid #5a6a80;border-radius:14px;padding:13px;cursor:pointer;text-align:left;
+ color:#fff;font-family:inherit;transition:transform .12s}
+.card:hover{transform:translateY(-2px)}
+.card.on{border-color:#ffd76a;box-shadow:0 0 0 2px #ffd76a,0 8px 20px rgba(0,0,0,.55)}
+.card h2{font-size:19px;text-shadow:0 1px 3px #000}
+.card .el{display:inline-block;margin:5px 0;padding:2px 10px;border-radius:999px;
+ background:rgba(0,0,0,.45);font-weight:900;font-size:13px}
+.card p{font-size:13px;line-height:1.55;opacity:.95}
+.card .skill{font-weight:900;color:#ffe27a}
+.actions{max-width:1080px;margin:16px auto 0;display:flex;gap:11px;flex-wrap:wrap}
+#start{flex:2;min-width:220px;padding:16px;border:0;border-radius:13px;cursor:pointer;
+ background:linear-gradient(#ffe27a,#c8860a);color:#4a2c00;font-size:19px;font-weight:900;
+ box-shadow:0 6px 16px rgba(0,0,0,.55)}
+#start:active{transform:scale(.98)}
+a.back{flex:1;min-width:150px;text-align:center;padding:16px;border-radius:13px;text-decoration:none;
+ border:2px solid #5a6a80;background:#1a2636;color:#fff;font-weight:900}
+#warn{display:none;max-width:1080px;margin:12px auto 0;background:rgba(90,16,16,.92);
+ border:2px solid #ff8a6a;border-radius:12px;padding:12px 15px;line-height:1.6;font-weight:700}
+footer{max-width:1080px;margin:14px auto 0;color:#cfe0ee;font-size:13.5px;line-height:1.6}
+</style></head><body>
+<header><h1>⚔️ Tạo Nhân Vật Mới</h1>
+<div class="sub">Chọn 1 trong 12 phái võ lâm · ngũ hành Kim · Mộc · Thủy · Hỏa · Thổ</div></header>
+<main>
+ <section class="panel" id="preview">
+  <div id="stage">
+   <svg id="charSvg" width="220" height="292" viewBox="0 0 220 292" aria-label="Xem trước nhân vật">
+    <ellipse cx="110" cy="278" rx="62" ry="11" fill="rgba(0,0,0,.45)"/>
+    <path id="robe" d="M110 92 L66 268 L92 268 L104 170 L116 170 L128 268 L154 268 Z" fill="#2c5a9c"/>
+    <path id="robeTrim" d="M110 92 L92 150 L110 166 L128 150 Z" fill="#ffd76a"/>
+    <rect x="78" y="158" width="64" height="13" rx="5" fill="#3a2a1c"/>
+    <circle cx="110" cy="164" r="8" fill="#ffd76a"/>
+    <path id="armL" d="M76 108 L44 168 L58 176 L84 128 Z" fill="#2c5a9c"/>
+    <path id="armR" d="M144 108 L176 158 L164 168 L136 128 Z" fill="#2c5a9c"/>
+    <circle cx="50" cy="174" r="10" fill="#f2c79b"/><circle cx="170" cy="164" r="10" fill="#f2c79b"/>
+    <g id="weaponG">
+      <rect id="blade" x="166" y="34" width="9" height="118" rx="4" fill="#c07aff" transform="rotate(14 170 160)"/>
+      <rect x="150" y="148" width="42" height="9" rx="4" fill="#d8a83a" transform="rotate(14 170 160)"/>
+    </g>
+    <circle cx="110" cy="62" r="34" fill="#f2c79b"/>
+    <path id="hair" d="M76 62 Q78 24 110 24 Q142 24 144 62 Q132 40 110 40 Q88 40 76 62Z" fill="#1c1410"/>
+    <circle id="bun" cx="110" cy="22" r="11" fill="#1c1410"/>
+    <path id="hairLong" d="M78 52 Q70 120 82 150 L94 150 Q86 100 90 58Z" fill="#1c1410" style="display:none"/>
+    <circle cx="98" cy="64" r="3.4" fill="#241a12"/><circle cx="122" cy="64" r="3.4" fill="#241a12"/>
+    <path d="M100 80 Q110 86 120 80" stroke="#a85a3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle id="gem" cx="110" cy="46" r="6" fill="#c07aff"/>
+   </svg>
+  </div>
+  <div id="charName">Nguyễn Vũ</div>
+  <div id="charFaction"></div>
+  <div id="charStats"></div>
+  <label for="nameInput">Tên nhân vật</label>
+  <input type="text" id="nameInput" maxlength="16" value="Nguyễn Vũ" autocomplete="off">
+  <label>Giới tính</label>
+  <div class="gender">
+   <button id="gMale" class="on" type="button">♂ Nam</button>
+   <button id="gFemale" type="button">♀ Nữ</button>
+  </div>
+ </section>
+ <section class="panel">
+  <div id="filters"></div>
+  <div id="grid"></div>
+ </section>
+</main>
+<div id="warn"></div>
+<div class="actions">
+ <button id="start" type="button">⚔️ Bắt Đầu — Vào Phố Trường An</button>
+ <a class="back" href="./index.html">🏯 Về Phố Trường An</a>
+ <a class="back" href="./maps.html">🗺️ Bản Đồ Vùng</a>
+</div>
+<footer>Phái và tên nhân vật lưu chung (localStorage) với Phố Trường An và 20 vùng luyện cấp:
+màu áo, màu kiếm/VFX, tên phái/hệ trên HUD và bonus chỉ số theo phái sẽ áp dụng trong game.
+Tạo nhân vật mới sẽ bắt đầu lại từ Lv.1.</footer>
+<script>
+/*__FACTIONS__*/
+const FACTIONS=[
+ {id:"thieu-lam",n:"Thiếu Lâm",el:"Kim",icon:"🪷",color:"#c8860a",rgb:[0.85,0.62,0.18],weapon:"Côn / Trượng",skill:"La Hán Kim Cương Thể",atk:4,hp:70,mp:0,speed:0,desc:"Nội công thâm hậu, máu dày, phòng thủ vững như chuông đồng."},
+ {id:"thien-vuong",n:"Thiên Vương",el:"Kim",icon:"🪓",color:"#8a94a6",rgb:[0.75,0.8,0.9],weapon:"Thương / Chùy",skill:"Phá Thiên Nhất Kích",atk:9,hp:35,mp:0,speed:0,desc:"Sức mạnh bá đạo, thương pháp phá giáp, càng đánh càng hăng."},
+ {id:"duong-mon",n:"Đường Môn",el:"Mộc",icon:"🎯",color:"#2e8a4b",rgb:[0.3,0.9,0.45],weapon:"Ám khí / Nỏ",skill:"Bạo Vũ Lê Hoa Châm",atk:10,hp:0,mp:10,speed:0.25,desc:"Ám khí xuất quỷ nhập thần, bạo kích cao, thân pháp linh hoạt."},
+ {id:"ngu-doc",n:"Ngũ Độc",el:"Mộc",icon:"🦂",color:"#6a3aa8",rgb:[0.62,0.35,0.95],weapon:"Đao / Trùng độc",skill:"Vạn Độc Xuyên Tâm",atk:8,hp:10,mp:20,speed:0.15,desc:"Độc công quỷ dị, rút máu địch dần, khó lường nhất giang hồ."},
+ {id:"tieu-dao",n:"Tiêu Dao",el:"Mộc",icon:"🍃",color:"#3aa88a",rgb:[0.35,0.95,0.75],weapon:"Kiếm / Cầm",skill:"Lăng Ba Vi Bộ",atk:5,hp:10,mp:30,speed:0.4,desc:"Tiêu dao tự tại, khinh công tuyệt đỉnh, nội lực dồi dào."},
+ {id:"nga-my",n:"Nga My",el:"Thủy",icon:"🌸",color:"#e08ab8",rgb:[1,0.62,0.85],weapon:"Kiếm",skill:"Phật Quang Phổ Chiếu",atk:4,hp:30,mp:35,speed:0.1,desc:"Kiếm pháp thanh nhã, hồi máu mạnh, cứu người trong gang tấc."},
+ {id:"thuy-yen",n:"Thúy Yên",el:"Thủy",icon:"🦋",color:"#2e9ac8",rgb:[0.35,0.8,1],weapon:"Song đao",skill:"Băng Tâm Ngọc Cốt",atk:7,hp:15,mp:25,speed:0.3,desc:"Song đao như bướm lượn, đóng băng và làm chậm kẻ địch."},
+ {id:"doan-thi",n:"Đoàn Thị",el:"Thủy",icon:"☝️",color:"#3a6ad8",rgb:[0.45,0.65,1],weapon:"Chỉ pháp / Kiếm",skill:"Nhất Dương Chỉ",atk:9,hp:5,mp:30,speed:0.1,desc:"Nhất Dương Chỉ xuyên phá mọi phòng thủ, nội lực thâm sâu."},
+ {id:"cai-bang",n:"Cái Bang",el:"Hỏa",icon:"🐉",color:"#c85a1e",rgb:[1,0.55,0.2],weapon:"Bổng",skill:"Hàng Long Thập Bát Chưởng",atk:11,hp:30,mp:0,speed:0.1,desc:"Hàng Long chưởng uy mãnh, đả cẩu bổng pháp biến hóa khôn lường."},
+ {id:"minh-giao",n:"Minh Giáo",el:"Hỏa",icon:"🔥",color:"#d83a2e",rgb:[1,0.35,0.25],weapon:"Đao",skill:"Thánh Hỏa Lệnh",atk:12,hp:15,mp:10,speed:0.15,desc:"Thánh hỏa thiêu đốt, đao pháp cuồng bạo, sát thương bùng nổ."},
+ {id:"vo-dang",n:"Võ Đang",el:"Thổ",icon:"☯️",color:"#5a7a8a",rgb:[0.55,0.85,0.9],weapon:"Kiếm",skill:"Thái Cực Kiếm Pháp",atk:6,hp:35,mp:25,speed:0.05,desc:"Thái cực lấy nhu thắng cương, kiếm ý viên mãn, cân bằng mọi mặt."},
+ {id:"con-lon",n:"Côn Lôn",el:"Thổ",icon:"🏔️",color:"#a87a3a",rgb:[0.95,0.75,0.35],weapon:"Kiếm",skill:"Côn Lôn Tam Thánh",atk:8,hp:25,mp:15,speed:0.05,desc:"Kiếm pháp cương mãnh từ núi Côn Lôn, công thủ toàn diện."}
+];
+const EL_ICON={Kim:"⚔️ Kim",Mộc:"🌿 Mộc",Thủy:"💧 Thủy",Hỏa:"🔥 Hỏa",Thổ:"⛰️ Thổ"};
+let sel=FACTIONS[0], gender="male", filter="Tất cả", confirmed=false;
+const $=id=>document.getElementById(id);
+const save=(()=>{try{return JSON.parse(localStorage.getItem("truong-an-save-v1")||"{}")}catch(e){return{}}})();
+if(save.faction){const f=FACTIONS.find(f=>f.id===save.faction);if(f)sel=f;}
+if(save.name)$("nameInput").value=save.name;
+if(save.gender==="female")gender="female";
+
+function renderFilters(){
+ const els=["Tất cả","Kim","Mộc","Thủy","Hỏa","Thổ"];
+ $("filters").innerHTML=els.map(e=>'<button type="button" data-el="'+e+'" class="'+
+   (filter===e?"on":"")+'">'+(e==="Tất cả"?"🌐 Tất cả 12 phái":EL_ICON[e])+'</button>').join("");
+ $("filters").querySelectorAll("button").forEach(b=>b.onclick=()=>{filter=b.dataset.el;renderFilters();renderGrid();});
+}
+function renderGrid(){
+ const list=FACTIONS.filter(f=>filter==="Tất cả"||f.el===filter);
+ $("grid").innerHTML=list.map(f=>
+  '<button type="button" class="card'+(f.id===sel.id?" on":"")+'" data-id="'+f.id+
+  '" style="background:linear-gradient(160deg,'+f.color+'cc,#141f2a 78%)">'+
+  '<h2>'+f.icon+' '+f.n+'</h2><span class="el">'+EL_ICON[f.el]+' · '+f.weapon+'</span>'+
+  '<p class="skill">✨ '+f.skill+'</p><p>'+f.desc+'</p>'+
+  '<p>⚔️ Công +'+f.atk+' · ❤️ Máu +'+f.hp+' · 💙 Nội lực +'+f.mp+
+  (f.speed?' · 🪽 Tốc +'+f.speed:'')+'</p></button>').join("");
+ $("grid").querySelectorAll(".card").forEach(c=>c.onclick=()=>{
+   sel=FACTIONS.find(f=>f.id===c.dataset.id);renderGrid();renderPreview();});
+}
+function renderPreview(){
+ const name=$("nameInput").value.trim()||"Nguyễn Vũ";
+ $("charName").textContent=name;
+ $("charFaction").textContent=sel.icon+" "+sel.n+" · hệ "+sel.el+" · "+(gender==="male"?"♂ Nam":"♀ Nữ");
+ $("charStats").innerHTML=
+  "🗡️ Vũ khí: <b>"+sel.weapon+"</b><br>✨ Kỹ năng đặc trưng: <b>"+sel.skill+"</b><br>"+
+  "⚔️ Sát thương <b>+"+sel.atk+"</b> · ❤️ Máu <b>+"+sel.hp+"</b> · 💙 Nội lực <b>+"+sel.mp+"</b>"+
+  (sel.speed?"<br>🪽 Tốc độ <b>+"+sel.speed+"</b>":"")+"<br>"+sel.desc;
+ for(const id of["robe","armL","armR"])$(id).setAttribute("fill",sel.color);
+ $("blade").setAttribute("fill",sel.color);
+ $("gem").setAttribute("fill",sel.color);
+ $("hairLong").style.display=gender==="female"?"block":"none";
+ $("bun").style.display=gender==="female"?"none":"block";
+ $("gMale").classList.toggle("on",gender==="male");
+ $("gFemale").classList.toggle("on",gender==="female");
+}
+$("nameInput").addEventListener("input",renderPreview);
+$("gMale").onclick=()=>{gender="male";renderPreview();};
+$("gFemale").onclick=()=>{gender="female";renderPreview();};
+$("start").onclick=()=>{
+ const name=$("nameInput").value.trim();
+ if(!name){$("warn").style.display="block";$("warn").textContent="⚠️ Hãy nhập tên nhân vật trước khi bắt đầu!";$("nameInput").focus();return;}
+ if((save.lv||1)>1&&!confirmed){confirmed=true;
+   $("warn").style.display="block";
+   $("warn").innerHTML="⚠️ Bạn đang có nhân vật <b>"+(save.name||"Nguyễn Vũ")+"</b> Lv."+save.lv+
+     ". Tạo nhân vật mới sẽ <b>reset về Lv.1</b> (mất cấp/EXP/vàng hiện tại)."+
+     " Bấm <b>Bắt Đầu</b> lần nữa để xác nhận.";
+   $("start").textContent="⚠️ Xác Nhận Tạo Mới — Reset Lv.1";
+   return;}
+ const fresh={name,gender,faction:sel.id,element:sel.el,lv:1,xp:0,gold:0,
+   bestCombo:0,kills:0,questStage:0,equip:{sword:0,armor:0,boots:0}};
+ try{localStorage.setItem("truong-an-save-v1",JSON.stringify(fresh));}catch(e){}
+ location.href=new URL("./index.html",location.href).href;
+};
+renderFilters();renderGrid();renderPreview();
+window.__newgame={get faction(){return sel.id;},get element(){return sel.el;},
+ get gender(){return gender;},count:FACTIONS.length};
+</script></body></html>
